@@ -139,6 +139,52 @@
     }
   };
 
+  const DIFFICULTY_ORDER = ["easy", "medium", "hard", "expert"];
+  const ALL_TOPICS = ["arithmetic", "powers", "roots", "percent", "fractions", "bodmas", "missing"];
+
+  const DIFFICULTIES = {
+    easy: {
+      label: "Easy",
+      basePoints: 10,
+      desc: "Small numbers, whole-number division, no negative answers.",
+      add: [1, 20],
+      sub: [2, 25],
+      mul: [2, 9],
+      div: [2, 9, 2, 9],
+      allowNegative: false
+    },
+    medium: {
+      label: "Medium",
+      basePoints: 20,
+      desc: "Two-digit +, − (negatives possible), × and ÷ up to 15.",
+      add: [10, 99],
+      sub: [10, 99],
+      mul: [3, 15, 2, 12],
+      div: [2, 12, 2, 15],
+      allowNegative: true
+    },
+    hard: {
+      label: "Hard",
+      basePoints: 35,
+      desc: "Larger mental arithmetic, negatives, × and ÷ up to 25.",
+      add: [25, 250],
+      sub: [20, 250],
+      mul: [6, 25, 4, 19],
+      div: [4, 19, 4, 25],
+      allowNegative: true
+    },
+    expert: {
+      label: "Expert",
+      basePoints: 50,
+      desc: "3-digit +, − (negatives possible), and tough × / ÷.",
+      add: [100, 999],
+      sub: [100, 999],
+      mul: [12, 49, 11, 29],
+      div: [6, 29, 11, 49],
+      allowNegative: true
+    }
+  };
+
   const ADVENTURE_TIERS = [
     {
       maxLevel: 5,
@@ -249,52 +295,6 @@
     { id: "m_correct", title: "Sharp Mind", desc: "Answer 50 correctly", field: "correct", target: 50, reward: 40 },
     { id: "m_streak", title: "Streak Master", desc: "Reach a 10-streak", field: "bestStreak", target: 10, reward: 50 }
   ];
-
-  const DIFFICULTY_ORDER = ["easy", "medium", "hard", "expert"];
-  const ALL_TOPICS = ["arithmetic", "powers", "roots", "percent", "fractions", "bodmas", "missing"];
-
-  const DIFFICULTIES = {
-    easy: {
-      label: "Easy",
-      basePoints: 10,
-      desc: "Small numbers, whole-number division, no negative answers.",
-      add: [1, 20],
-      sub: [2, 25],
-      mul: [2, 9],
-      div: [2, 9, 2, 9],
-      allowNegative: false
-    },
-    medium: {
-      label: "Medium",
-      basePoints: 20,
-      desc: "Two-digit +, − (negatives possible), × and ÷ up to 15.",
-      add: [10, 99],
-      sub: [10, 99],
-      mul: [3, 15, 2, 12],
-      div: [2, 12, 2, 15],
-      allowNegative: true
-    },
-    hard: {
-      label: "Hard",
-      basePoints: 35,
-      desc: "Larger mental arithmetic, negatives, × and ÷ up to 25.",
-      add: [25, 250],
-      sub: [20, 250],
-      mul: [6, 25, 4, 19],
-      div: [4, 19, 4, 25],
-      allowNegative: true
-    },
-    expert: {
-      label: "Expert",
-      basePoints: 50,
-      desc: "3-digit +, − (negatives possible), and tough × / ÷.",
-      add: [100, 999],
-      sub: [100, 999],
-      mul: [12, 49, 11, 29],
-      div: [6, 29, 11, 49],
-      allowNegative: true
-    }
-  };
 
   const screens = {
     home: document.getElementById("screen-home"),
