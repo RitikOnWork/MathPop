@@ -7,9 +7,32 @@
   const DUEL_TOTAL = 10;
   const PLACEMENT_TOTAL = 10;
   const SURVIVAL_LIVES = 3;
-  const STORAGE_KEY = "mathsprint_progress_v2";
-  const SETTINGS_KEY = "mathsprint_settings_v1";
-  const ONBOARD_KEY = "mathsprint_onboarded_v1";
+  const STORAGE_KEY = "mathpop_progress_v1";
+  const SETTINGS_KEY = "mathpop_settings_v1";
+  const ONBOARD_KEY = "mathpop_onboarded_v1";
+
+  function migrateOldStorage() {
+    const pairs = [
+      ["mathsprint_progress_v2", STORAGE_KEY],
+      ["mathsprint_settings_v1", SETTINGS_KEY],
+      ["mathsprint_onboarded_v1", ONBOARD_KEY]
+    ];
+    try {
+      for (const [oldKey, newKey] of pairs) {
+        if (localStorage.getItem(newKey) === null) {
+          const oldVal = localStorage.getItem(oldKey);
+          if (oldVal !== null) {
+            localStorage.setItem(newKey, oldVal);
+          }
+        }
+        if (localStorage.getItem(oldKey) !== null) {
+          localStorage.removeItem(oldKey);
+        }
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }
 
   const ONBOARD_STEPS = [
     {
@@ -2712,7 +2735,7 @@
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `mathsprint-backup-${getTodayKey()}.json`;
+    a.download = `mathpop-backup-${getTodayKey()}.json`;
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -3079,6 +3102,7 @@
   }
 
   // Initialize Home
+  migrateOldStorage();
   loadSettings();
   renderHomeStats();
   updateHomeSelectionUI();

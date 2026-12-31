@@ -1,4 +1,4 @@
-const CACHE_NAME = "mathsprint-v1";
+const CACHE_NAME = "mathpop-v1";
 const ASSETS = [
   "./",
   "./index.html",

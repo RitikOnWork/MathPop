@@ -1,7 +1,7 @@
 {
-  "name": "MathSprint",
-  "short_name": "MathSprint",
-  "description": "Offline mental maths bubble sprint for speed and accuracy.",
+  "name": "MathPop",
+  "short_name": "MathPop",
+  "description": "Pop the answer. Sharpen your mind.",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#F5EBDD",
