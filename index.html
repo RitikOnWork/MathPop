@@ -5,95 +5,39 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#F5EBDD">
   <title>MathSprint — Speed &amp; Accuracy</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <main class="app">
     <!-- ==================== HOME SCREEN ==================== -->
     <section id="screen-home" class="screen active" aria-label="Home Screen">
-      <div class="home-topbar">
+      <div class="home-topbar home-topbar-split">
         <button id="btn-shop" class="icon-btn" type="button" aria-label="Open Shop"><span id="home-avatar">🦉</span> <span id="home-coins">0</span> 🪙</button>
-        <button id="btn-tutorial" class="icon-btn" type="button" aria-label="Open Tutorial">❓ Tutorial</button>
-        <button id="btn-settings" class="icon-btn" type="button" aria-label="Open Settings">⚙️ Settings</button>
+        <div class="home-topbar-right">
+          <button id="btn-tutorial" class="icon-btn" type="button" aria-label="Open Tutorial">❓</button>
+          <button id="btn-settings" class="icon-btn" type="button" aria-label="Open Settings">⚙️</button>
+        </div>
       </div>
-      <div class="home-content">
+
+      <div class="home-content home-content-clean">
         <div class="brand">
-          <div class="brand-badge">Mental Math Trainer</div>
           <h1>Math<span>Sprint</span></h1>
-          <p>Train calculation speed and accuracy across 5 focused modes.</p>
+          <p>Pop the right bubble before time runs out.</p>
         </div>
 
         <div class="home-card">
-          <div class="home-stats-row">
-            <div class="mini-stat">
-              <div class="label">Best Score</div>
-              <div class="value" id="home-best-score">0</div>
+          <button id="btn-pick-mode" class="home-selector-row" type="button">
+            <div class="home-selector-text">
+              <span class="difficulty-label" style="text-align:left;">Mode</span>
+              <strong id="home-mode-name">⚡ Speed Run</strong>
+              <span class="mode-sub" id="home-diff-desc">60 seconds · bubbles &amp; speed bonus</span>
             </div>
-            <div class="mini-stat">
-              <div class="label">Last Acc</div>
-              <div class="value" id="home-last-acc">—</div>
-            </div>
-            <div class="mini-stat">
-              <div class="label">Day Streak</div>
-              <div class="value" id="home-day-streak">0🔥</div>
-            </div>
-          </div>
-
-          <div class="daily-goal-box" id="daily-goal-box">
-            <div class="daily-goal-head">
-              <span class="difficulty-label">Daily Goal</span>
-              <span class="daily-goal-text" id="daily-goal-text">0 / 20 Q · Target 80%</span>
-              <button id="btn-edit-goal" class="btn-ghost" type="button" style="padding:2px 8px;font-size:0.75rem;">Edit</button>
-            </div>
-            <div class="timer-bar-bg">
-              <div id="daily-goal-bar" class="timer-bar-fill" style="width:0%;"></div>
-            </div>
-          </div>
-
-          <div class="difficulty-group">
-            <div class="difficulty-label">Game Mode</div>
-            <div class="mode-grid" id="mode-pills" role="radiogroup" aria-label="Game Mode">
-              <button class="mode-pill active" type="button" data-mode="speed">
-                <span>⚡ Speed Run</span>
-                <span class="mode-sub">60s sprint</span>
-              </button>
-              <button class="mode-pill" type="button" data-mode="practice">
-                <span>📘 Practice</span>
-                <span class="mode-sub">Untimed · explains</span>
-              </button>
-              <button class="mode-pill" type="button" data-mode="accuracy">
-                <span>🎯 Accuracy</span>
-                <span class="mode-sub">20 questions</span>
-              </button>
-              <button class="mode-pill" type="button" data-mode="survival">
-                <span>❤️ Survival</span>
-                <span class="mode-sub">3 lives · rising</span>
-              </button>
-              <button class="mode-pill" type="button" data-mode="bubble">
-                <span>🫧 Bubble Pop</span>
-                <span class="mode-sub">60s · 3 lives · tap</span>
-              </button>
-              <button class="mode-pill" type="button" data-mode="daily">
-                <span>📅 Daily</span>
-                <span class="mode-sub" id="daily-pill-sub">10 questions · today</span>
-              </button>
-              <button class="mode-pill" type="button" data-mode="weak">
-                <span>🧠 Weak Facts</span>
-                <span class="mode-sub" id="weak-pill-sub">0 facts to master</span>
-              </button>
-              <button class="mode-pill" type="button" data-mode="duel">
-                <span>⚔️ Duel</span>
-                <span class="mode-sub">2 players · 10 Q</span>
-              </button>
-              <button class="mode-pill span-2" type="button" data-mode="adventure">
-                <span>🗺️ Adventure Map</span>
-                <span class="mode-sub" id="adv-pill-sub">30 levels · 0 / 90 ★</span>
-              </button>
-            </div>
-          </div>
+            <span class="selector-chevron">Change ▾</span>
+          </button>
 
           <div class="difficulty-group" id="difficulty-group">
-            <div class="difficulty-label">Difficulty</div>
             <div class="difficulty-pills" id="difficulty-pills" role="radiogroup" aria-label="Difficulty">
               <button class="diff-pill active" type="button" data-diff="easy">Easy</button>
               <button class="diff-pill" type="button" data-diff="medium">Medium</button>
@@ -102,19 +46,13 @@
             </div>
           </div>
 
-          <div class="difficulty-group" id="topic-group">
-            <div class="difficulty-label">Topics</div>
-            <div class="topic-pills" id="topic-pills" role="group" aria-label="Topics">
-              <button class="topic-pill active" type="button" data-topic="arithmetic">+ − × ÷</button>
-              <button class="topic-pill" type="button" data-topic="powers">x² &amp; x³</button>
-              <button class="topic-pill" type="button" data-topic="roots">√ &amp; ∛</button>
-              <button class="topic-pill" type="button" data-topic="percent">%</button>
-              <button class="topic-pill" type="button" data-topic="fractions">Fractions</button>
-              <button class="topic-pill" type="button" data-topic="bodmas">BODMAS</button>
-              <button class="topic-pill" type="button" data-topic="missing">Missing ?</button>
-              <button class="topic-pill" type="button" data-topic="all">All</button>
+          <button id="btn-pick-topics" class="home-selector-row" type="button">
+            <div class="home-selector-text">
+              <span class="difficulty-label" style="text-align:left;">Topics</span>
+              <strong id="home-topics-summary">+ − × ÷</strong>
             </div>
-          </div>
+            <span class="selector-chevron">Edit ▾</span>
+          </button>
 
           <div class="difficulty-group hidden" id="practice-timer-group">
             <div class="practice-timer-row">
@@ -126,14 +64,24 @@
             </div>
           </div>
 
-          <div class="home-info" id="home-diff-desc">
-            60 seconds on the clock. Base points + speed &amp; streak bonuses.
+          <div class="daily-goal-box" id="daily-goal-box">
+            <div class="daily-goal-head">
+              <span class="streak-chip" id="home-day-streak">0🔥</span>
+              <span class="daily-goal-text" id="daily-goal-text">0 / 20 Q · Target 80%</span>
+              <button id="btn-edit-goal" class="btn-ghost" type="button" style="padding:2px 8px;font-size:0.75rem;">Edit</button>
+            </div>
+            <div class="timer-bar-bg">
+              <div id="daily-goal-bar" class="timer-bar-fill" style="width:0%;"></div>
+            </div>
           </div>
         </div>
 
         <div class="home-actions">
           <button id="btn-start" class="btn-primary" type="button">Start Speed Run</button>
-          <button id="btn-open-dash" class="btn-secondary" type="button">📊 Progress &amp; Dashboard</button>
+          <div class="home-secondary-row">
+            <button id="btn-open-dash" class="btn-secondary" type="button">📊 Dashboard</button>
+            <button id="btn-placement" class="btn-secondary" type="button">🎯 Placement</button>
+          </div>
         </div>
       </div>
     </section>
@@ -168,6 +116,7 @@
         </div>
         <div id="timer-text" class="timer-text">10s</div>
         <span id="hud-q-progress" class="hud-q-progress"></span>
+        <button id="btn-skip-placement" class="btn-finish-inline" type="button" style="display:none;">Skip</button>
         <button id="btn-finish-practice" class="btn-finish-inline" type="button" style="display:none;">Finish</button>
       </div>
 
@@ -187,8 +136,8 @@
         </div>
         <div class="bubble-question-bar">
           <span id="bubble-review-badge" class="review-badge">↻ Review</span>
-          <div id="bubble-question-text" class="bubble-question-text">12 + 8</div>
-          <div id="bubble-feedback" class="bubble-feedback"></div>
+          <div id="bubble-question-text" class="bubble-question-text" aria-live="polite">12 + 8</div>
+          <div id="bubble-feedback" class="bubble-feedback" aria-live="polite"></div>
           <div id="bubble-explain" class="explain-box"></div>
           <button id="btn-next-question" class="btn-next-q" type="button" style="display:none;">Next Question ↵</button>
         </div>
@@ -284,7 +233,9 @@
         </div>
 
         <div class="results-actions">
+          <button id="btn-next-level" class="btn-primary" type="button" style="display:none;">Next Level →</button>
           <button id="btn-play-again" class="btn-primary" type="button">Play Again</button>
+          <button id="btn-adv-map" class="btn-secondary" type="button" style="display:none;">🗺️ Adventure Map</button>
           <button id="btn-res-dash" class="btn-secondary" type="button">📊 View Dashboard</button>
           <button id="btn-home" class="btn-secondary" type="button">Back to Home</button>
         </div>
@@ -419,6 +370,17 @@
         </div>
         <button id="toggle-reduced-motion" class="toggle-btn" type="button">OFF</button>
       </div>
+      <div class="setting-row">
+        <div>
+          <div class="setting-label">Progress Backup</div>
+          <div class="setting-sub" id="backup-status">Export or restore JSON file</div>
+        </div>
+        <div style="display:flex;gap:6px;">
+          <button id="btn-export-backup" class="toggle-btn" type="button">Export</button>
+          <button id="btn-import-backup" class="toggle-btn" type="button">Import</button>
+          <input id="input-import-backup" type="file" accept=".json,application/json" style="display:none;">
+        </div>
+      </div>
     </div>
   </div>
 
@@ -480,6 +442,107 @@
       <div class="shop-grid" id="shop-styles"></div>
       <div class="difficulty-label" style="text-align:left;">Avatars</div>
       <div class="shop-grid" id="shop-avatars"></div>
+    </div>
+  </div>
+
+  <!-- ==================== PLACEMENT RESULT MODAL ==================== -->
+  <div id="placement-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Placement Result">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>Placement Complete</h3>
+        <button id="btn-close-placement" class="btn-ghost" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="onboard-body">
+        <div class="onboard-icon">🎯</div>
+        <h4 class="onboard-title" id="placement-result-title">Suggested Level: Medium</h4>
+        <p class="onboard-desc" id="placement-result-desc">You answered 7 / 10 correctly. We've set your starting difficulty to Medium.</p>
+      </div>
+      <button id="btn-apply-placement" class="btn-primary" type="button">Got It</button>
+    </div>
+  </div>
+
+  <!-- ==================== ADVENTURE COMPLETE MODAL ==================== -->
+  <div id="adv-complete-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Adventure Complete">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>Adventure Complete!</h3>
+        <button id="btn-close-adv-complete" class="btn-ghost" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="onboard-body">
+        <div class="onboard-icon">🏆</div>
+        <h4 class="onboard-title">All 30 Levels Conquered!</h4>
+        <p class="onboard-desc" id="adv-complete-desc">You defeated the final boss and earned 0 / 90 ★. Replay any level anytime to aim for 3 stars!</p>
+      </div>
+      <button id="btn-adv-complete-map" class="btn-primary" type="button">Back to Adventure Map</button>
+    </div>
+  </div>
+
+  <!-- ==================== MODE PICKER MODAL ==================== -->
+  <div id="mode-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Choose Game Mode">
+    <div class="modal-card" style="max-height:85dvh;overflow-y:auto;">
+      <div class="modal-head">
+        <h3>Choose Mode</h3>
+        <button id="btn-close-mode" class="btn-ghost" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="mode-grid" id="mode-pills" role="radiogroup" aria-label="Game Mode">
+        <button class="mode-pill active" type="button" data-mode="speed">
+          <span>⚡ Speed Run</span>
+          <span class="mode-sub">60s sprint</span>
+        </button>
+        <button class="mode-pill" type="button" data-mode="practice">
+          <span>📘 Practice</span>
+          <span class="mode-sub">Untimed · explains</span>
+        </button>
+        <button class="mode-pill" type="button" data-mode="accuracy">
+          <span>🎯 Accuracy</span>
+          <span class="mode-sub">20 questions</span>
+        </button>
+        <button class="mode-pill" type="button" data-mode="survival">
+          <span>❤️ Survival</span>
+          <span class="mode-sub">3 lives · rising</span>
+        </button>
+        <button class="mode-pill" type="button" data-mode="bubble">
+          <span>🫧 Bubble Pop</span>
+          <span class="mode-sub">60s · 3 lives · tap</span>
+        </button>
+        <button class="mode-pill" type="button" data-mode="daily">
+          <span>📅 Daily</span>
+          <span class="mode-sub" id="daily-pill-sub">10 questions · today</span>
+        </button>
+        <button class="mode-pill" type="button" data-mode="weak">
+          <span>🧠 Weak Facts</span>
+          <span class="mode-sub" id="weak-pill-sub">0 facts to master</span>
+        </button>
+        <button class="mode-pill" type="button" data-mode="duel">
+          <span>⚔️ Duel</span>
+          <span class="mode-sub">2 players · 10 Q</span>
+        </button>
+        <button class="mode-pill span-2" type="button" data-mode="adventure">
+          <span>🗺️ Adventure Map</span>
+          <span class="mode-sub" id="adv-pill-sub">30 levels · 0 / 90 ★</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOPIC PICKER MODAL ==================== -->
+  <div id="topic-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Choose Topics">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>Choose Topics</h3>
+        <button id="btn-close-topic" class="btn-ghost" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="topic-pills" id="topic-pills" role="group" aria-label="Topics">
+        <button class="topic-pill active" type="button" data-topic="arithmetic">+ − × ÷</button>
+        <button class="topic-pill" type="button" data-topic="powers">x² &amp; x³</button>
+        <button class="topic-pill" type="button" data-topic="roots">√ &amp; ∛</button>
+        <button class="topic-pill" type="button" data-topic="percent">%</button>
+        <button class="topic-pill" type="button" data-topic="fractions">Fractions</button>
+        <button class="topic-pill" type="button" data-topic="bodmas">BODMAS</button>
+        <button class="topic-pill" type="button" data-topic="missing">Missing ?</button>
+        <button class="topic-pill" type="button" data-topic="all">All</button>
+      </div>
+      <button id="btn-done-topic" class="btn-primary" type="button">Done</button>
     </div>
   </div>
 

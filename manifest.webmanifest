@@ -1,0 +1,17 @@
+{
+  "name": "MathSprint",
+  "short_name": "MathSprint",
+  "description": "Offline mental maths bubble sprint for speed and accuracy.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#F5EBDD",
+  "theme_color": "#5C3A21",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

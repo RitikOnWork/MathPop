@@ -5,6 +5,7 @@
   const ACCURACY_TOTAL = 20;
   const DAILY_TOTAL = 10;
   const DUEL_TOTAL = 10;
+  const PLACEMENT_TOTAL = 10;
   const SURVIVAL_LIVES = 3;
   const STORAGE_KEY = "mathsprint_progress_v2";
   const SETTINGS_KEY = "mathsprint_settings_v1";
@@ -115,20 +116,86 @@
     }
   };
 
+  const ADVENTURE_TIERS = [
+    {
+      maxLevel: 5,
+      diff: "easy",
+      timeSec: 10,
+      topics: ["arithmetic"],
+      ops: ["+", "−"],
+      add: [1, 20],
+      sub: [1, 20],
+      allowNegative: false
+    },
+    {
+      maxLevel: 10,
+      diff: "medium",
+      timeSec: 9,
+      topics: ["arithmetic"],
+      ops: ["+", "−", "×"],
+      add: [1, 100],
+      sub: [1, 100],
+      mul: [2, 5, 2, 10],
+      allowNegative: true
+    },
+    {
+      maxLevel: 15,
+      diff: "medium",
+      timeSec: 8,
+      topics: ["arithmetic"],
+      ops: ["×", "÷"],
+      mul: [2, 12, 2, 12],
+      div: [2, 12, 2, 12],
+      allowNegative: false
+    },
+    {
+      maxLevel: 20,
+      diff: "hard",
+      timeSec: 10,
+      topics: ["arithmetic", "powers", "roots", "missing"],
+      ops: ["×"],
+      mul: [10, 99, 2, 9],
+      powersMode: "squares",
+      rootsMode: "squares",
+      allowNegative: true
+    },
+    {
+      maxLevel: 25,
+      diff: "hard",
+      timeSec: 12,
+      topics: ["percent", "fractions", "powers"],
+      powersMode: "cubes",
+      allowNegative: true
+    },
+    {
+      maxLevel: 30,
+      diff: "expert",
+      timeSec: 14,
+      topics: ["bodmas", ...ALL_TOPICS],
+      allowNegative: true
+    }
+  ];
+
   const ADVENTURE_LEVELS = Array.from({ length: 30 }, (_, i) => {
     const level = i + 1;
-    const diff = level <= 7 ? "easy" : level <= 15 ? "medium" : level <= 23 ? "hard" : "expert";
-    const questions = level <= 10 ? 8 : level <= 20 ? 10 : 12;
-    const topicPools = [
-      ["arithmetic"],
-      ["arithmetic", "missing"],
-      ["arithmetic", "powers", "roots"],
-      ["arithmetic", "percent", "fractions"],
-      ["arithmetic", "bodmas", "missing"],
-      ALL_TOPICS
-    ];
-    const topics = topicPools[Math.min(Math.floor(i / 5), topicPools.length - 1)];
-    return { level, diff, questions, topics, isBoss: level % 5 === 0 };
+    const tier = ADVENTURE_TIERS.find((t) => level <= t.maxLevel) || ADVENTURE_TIERS[ADVENTURE_TIERS.length - 1];
+    const isBoss = level % 5 === 0;
+    return {
+      level,
+      diff: tier.diff,
+      timeSec: tier.timeSec,
+      questions: isBoss ? 8 : 10,
+      isBoss,
+      topics: tier.topics,
+      ops: tier.ops || ["+", "−", "×", "÷"],
+      add: tier.add || DIFFICULTIES[tier.diff].add,
+      sub: tier.sub || DIFFICULTIES[tier.diff].sub,
+      mul: tier.mul || DIFFICULTIES[tier.diff].mul,
+      div: tier.div || DIFFICULTIES[tier.diff].div,
+      allowNegative: tier.allowNegative,
+      powersMode: tier.powersMode || "both",
+      rootsMode: tier.rootsMode || "both"
+    };
   });
 
   const QUESTION_SECONDS = 5;
@@ -215,9 +282,16 @@
   };
 
   const el = {
-    homeBestScore: document.getElementById("home-best-score"),
-    homeLastAcc: document.getElementById("home-last-acc"),
     homeDayStreak: document.getElementById("home-day-streak"),
+    homeModeName: document.getElementById("home-mode-name"),
+    btnPickMode: document.getElementById("btn-pick-mode"),
+    modeModal: document.getElementById("mode-modal"),
+    btnCloseMode: document.getElementById("btn-close-mode"),
+    btnPickTopics: document.getElementById("btn-pick-topics"),
+    homeTopicsSummary: document.getElementById("home-topics-summary"),
+    topicModal: document.getElementById("topic-modal"),
+    btnCloseTopic: document.getElementById("btn-close-topic"),
+    btnDoneTopic: document.getElementById("btn-done-topic"),
     dailyGoalText: document.getElementById("daily-goal-text"),
     dailyGoalBar: document.getElementById("daily-goal-bar"),
     btnEditGoal: document.getElementById("btn-edit-goal"),
@@ -234,6 +308,7 @@
     advTotalStars: document.getElementById("adv-total-stars"),
     advGrid: document.getElementById("adv-grid"),
     difficultyGroup: document.getElementById("difficulty-group"),
+    btnPlacement: document.getElementById("btn-placement"),
     difficultyPills: document.getElementById("difficulty-pills"),
     topicPills: document.getElementById("topic-pills"),
     practiceTimerGroup: document.getElementById("practice-timer-group"),
@@ -265,6 +340,15 @@
     toggleLargeText: document.getElementById("toggle-large-text"),
     toggleRelaxedTimer: document.getElementById("toggle-relaxed-timer"),
     toggleReducedMotion: document.getElementById("toggle-reduced-motion"),
+    backupStatus: document.getElementById("backup-status"),
+    btnExportBackup: document.getElementById("btn-export-backup"),
+    btnImportBackup: document.getElementById("btn-import-backup"),
+    inputImportBackup: document.getElementById("input-import-backup"),
+    placementModal: document.getElementById("placement-modal"),
+    btnClosePlacement: document.getElementById("btn-close-placement"),
+    btnApplyPlacement: document.getElementById("btn-apply-placement"),
+    placementResultTitle: document.getElementById("placement-result-title"),
+    placementResultDesc: document.getElementById("placement-result-desc"),
     btnQuit: document.getElementById("btn-quit"),
     btnPause: document.getElementById("btn-pause"),
     btnRestart: document.getElementById("btn-restart"),
@@ -285,6 +369,7 @@
     timerBar: document.getElementById("timer-bar"),
     timerText: document.getElementById("timer-text"),
     hudQProgress: document.getElementById("hud-q-progress"),
+    btnSkipPlacement: document.getElementById("btn-skip-placement"),
     btnFinishPractice: document.getElementById("btn-finish-practice"),
     bubbleLives: document.getElementById("bubble-lives"),
     ghostRaceBar: document.getElementById("ghost-race-bar"),
@@ -326,9 +411,15 @@
     resReviewCard: document.getElementById("res-review-card"),
     resReviewCount: document.getElementById("res-review-count"),
     resReviewList: document.getElementById("res-review-list"),
+    btnNextLevel: document.getElementById("btn-next-level"),
     btnPlayAgain: document.getElementById("btn-play-again"),
+    btnAdvMap: document.getElementById("btn-adv-map"),
     btnResDash: document.getElementById("btn-res-dash"),
     btnHome: document.getElementById("btn-home"),
+    advCompleteModal: document.getElementById("adv-complete-modal"),
+    btnCloseAdvComplete: document.getElementById("btn-close-adv-complete"),
+    btnAdvCompleteMap: document.getElementById("btn-adv-complete-map"),
+    advCompleteDesc: document.getElementById("adv-complete-desc"),
     btnDashHome: document.getElementById("btn-dash-home"),
     dashStreak: document.getElementById("dash-streak"),
     dashSessions: document.getElementById("dash-sessions"),
@@ -386,6 +477,9 @@
     duelSeed: "",
     duelP1Result: null,
     adventureLevel: 1,
+    testUnlockAll: typeof location !== "undefined" && location.search.includes("test=unlock"),
+    advHeaderTaps: 0,
+    isPlacement: false,
     isBossRound: false,
     bossHp: 0,
     bossMaxHp: 0,
@@ -394,6 +488,8 @@
     usedPowerupThisRun: false,
     ghostTargetRun: null,
     sessionScoreLog: [],
+    fieldW: 320,
+    fieldH: 360,
     bubbles: [],
     bubbleRafId: null,
     bubbleLastTime: 0,
@@ -407,20 +503,27 @@
 
   // ---------- Settings & Offline Web Audio ----------
   function loadSettings() {
+    const prefersReduced = Boolean(
+      window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    );
     try {
       const raw = localStorage.getItem(SETTINGS_KEY);
       if (raw) {
-        state.settings = {
-          sound: true,
-          theme: "light",
-          largeText: false,
-          relaxedTimer: false,
-          reducedMotion: false,
-          ...JSON.parse(raw)
-        };
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object") {
+          state.settings = {
+            sound: parsed.sound !== false,
+            theme: parsed.theme === "dark" ? "dark" : "light",
+            largeText: Boolean(parsed.largeText),
+            relaxedTimer: Boolean(parsed.relaxedTimer),
+            reducedMotion: typeof parsed.reducedMotion === "boolean" ? parsed.reducedMotion : prefersReduced
+          };
+        }
+      } else {
+        state.settings.reducedMotion = prefersReduced;
       }
     } catch {
-      // Ignore storage errors
+      state.settings.reducedMotion = prefersReduced;
     }
     applySettings();
   }
@@ -562,35 +665,53 @@
     };
   }
 
+  function sanitizeProgress(parsed) {
+    const def = createDefaultProgress();
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return def;
+    }
+    const num = (v, fallback = 0) => (typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : fallback);
+    const obj = (v, fallback) => (v && typeof v === "object" && !Array.isArray(v) ? { ...fallback, ...v } : { ...fallback });
+    return {
+      ...def,
+      bestScore: num(parsed.bestScore, 0),
+      lastAccuracy: typeof parsed.lastAccuracy === "number" && Number.isFinite(parsed.lastAccuracy) ? parsed.lastAccuracy : null,
+      dailyDate: typeof parsed.dailyDate === "string" ? parsed.dailyDate : null,
+      dailyScore: typeof parsed.dailyScore === "number" && Number.isFinite(parsed.dailyScore) ? parsed.dailyScore : null,
+      dailyGoal: {
+        targetQuestions: Math.max(5, Math.min(200, num(parsed.dailyGoal?.targetQuestions, 20))),
+        targetAccuracy: Math.max(50, Math.min(100, num(parsed.dailyGoal?.targetAccuracy, 80)))
+      },
+      dailyProgress: obj(parsed.dailyProgress, def.dailyProgress),
+      dailyStreak: obj(parsed.dailyStreak, def.dailyStreak),
+      bestByMode: obj(parsed.bestByMode, def.bestByMode),
+      relaxedBestByMode: obj(parsed.relaxedBestByMode, def.relaxedBestByMode),
+      personalBests: obj(parsed.personalBests, {}),
+      ghostRuns: obj(parsed.ghostRuns, {}),
+      adventure: {
+        unlockedLevel: Math.max(1, Math.min(30, num(parsed.adventure?.unlockedLevel, 1))),
+        stars: obj(parsed.adventure?.stars, {})
+      },
+      powerups: obj(parsed.powerups, def.powerups),
+      coins: num(parsed.coins, 0),
+      unlockedStyles: Array.isArray(parsed.unlockedStyles) && parsed.unlockedStyles.length ? parsed.unlockedStyles : ["classic"],
+      equippedStyle: typeof parsed.equippedStyle === "string" ? parsed.equippedStyle : "classic",
+      unlockedAvatars: Array.isArray(parsed.unlockedAvatars) && parsed.unlockedAvatars.length ? parsed.unlockedAvatars : ["owl"],
+      equippedAvatar: typeof parsed.equippedAvatar === "string" ? parsed.equippedAvatar : "owl",
+      weekly: obj(parsed.weekly, def.weekly),
+      weakFacts: Array.isArray(parsed.weakFacts) ? parsed.weakFacts.filter((x) => x && typeof x.text === "string" && Number.isInteger(x.answer)) : [],
+      history: Array.isArray(parsed.history) ? parsed.history.filter((x) => x && typeof x.accuracy === "number") : [],
+      topicStats: obj(parsed.topicStats, {}),
+      mistakes: Array.isArray(parsed.mistakes) ? parsed.mistakes.filter((x) => x && typeof x.text === "string") : [],
+      badges: Array.isArray(parsed.badges) ? parsed.badges : []
+    };
+  }
+
   function loadStats() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return createDefaultProgress();
-      const parsed = JSON.parse(raw);
-      return {
-        ...createDefaultProgress(),
-        ...parsed,
-        dailyGoal: { targetQuestions: 20, targetAccuracy: 80, ...(parsed.dailyGoal || {}) },
-        dailyProgress: { date: null, questions: 0, correct: 0, ...(parsed.dailyProgress || {}) },
-        dailyStreak: { count: 0, lastPlayDate: null, ...(parsed.dailyStreak || {}) },
-        bestByMode: { speed: 0, practice: 0, accuracy: 0, survival: 0, bubble: 0, daily: 0, weak: 0, duel: 0, adventure: 0, ...(parsed.bestByMode || {}) },
-        relaxedBestByMode: { speed: 0, practice: 0, accuracy: 0, survival: 0, bubble: 0, daily: 0, weak: 0, duel: 0, adventure: 0, ...(parsed.relaxedBestByMode || {}) },
-        personalBests: parsed.personalBests || {},
-        ghostRuns: parsed.ghostRuns || {},
-        adventure: { unlockedLevel: 1, stars: {}, ...(parsed.adventure || {}) },
-        powerups: { freeze: 1, fifty: 1, second: 1, ...(parsed.powerups || {}) },
-        coins: Number.isFinite(parsed.coins) ? parsed.coins : 0,
-        unlockedStyles: Array.isArray(parsed.unlockedStyles) ? parsed.unlockedStyles : ["classic"],
-        equippedStyle: parsed.equippedStyle || "classic",
-        unlockedAvatars: Array.isArray(parsed.unlockedAvatars) ? parsed.unlockedAvatars : ["owl"],
-        equippedAvatar: parsed.equippedAvatar || "owl",
-        weekly: { weekKey: null, sessions: 0, correct: 0, bestStreak: 0, claimed: [], ...(parsed.weekly || {}) },
-        weakFacts: Array.isArray(parsed.weakFacts) ? parsed.weakFacts : [],
-        history: Array.isArray(parsed.history) ? parsed.history : [],
-        topicStats: parsed.topicStats || {},
-        mistakes: Array.isArray(parsed.mistakes) ? parsed.mistakes : [],
-        badges: Array.isArray(parsed.badges) ? parsed.badges : []
-      };
+      return sanitizeProgress(JSON.parse(raw));
     } catch {
       return createDefaultProgress();
     }
@@ -723,8 +844,6 @@
 
   function renderHomeStats() {
     const stats = loadStats();
-    el.homeBestScore.textContent = stats.bestScore || 0;
-    el.homeLastAcc.textContent = stats.lastAccuracy !== null ? `${stats.lastAccuracy}%` : "—";
     el.homeDayStreak.textContent = `${stats.dailyStreak?.count || 0}🔥`;
     const today = getTodayKey();
     if (stats.dailyDate === today && stats.dailyScore !== null) {
@@ -909,15 +1028,26 @@
 
   function updateHomeSelectionUI() {
     const modeCfg = MODES[state.mode];
+    const modeIcons = {
+      speed: "⚡", practice: "📘", accuracy: "🎯", survival: "❤️",
+      bubble: "🫧", daily: "📅", weak: "🧠", duel: "⚔️", adventure: "🗺️"
+    };
+    el.homeModeName.textContent = `${modeIcons[state.mode] || ""} ${modeCfg.label}`;
     el.difficultyGroup.classList.toggle("hidden", !modeCfg.usesDifficulty);
+    el.btnPickTopics.style.display = (state.mode === "adventure" || state.mode === "weak") ? "none" : "";
     el.practiceTimerGroup.classList.toggle("hidden", state.mode !== "practice");
     el.btnPracticeTimer.textContent = state.practiceTimer ? "ON" : "OFF";
     el.btnPracticeTimer.classList.toggle("on", state.practiceTimer);
     el.btnStart.textContent = modeCfg.cta;
+
+    if (state.topics.length === ALL_TOPICS.length) {
+      el.homeTopicsSummary.textContent = "All 7 topics";
+    } else {
+      el.homeTopicsSummary.textContent = state.topics.map((t) => TOPIC_LABELS[t] || t).join(", ");
+    }
+
     if (modeCfg.usesDifficulty && state.mode !== "speed") {
       el.homeDiffDesc.textContent = `${modeCfg.desc} (${DIFFICULTIES[state.difficulty].label})`;
-    } else if (modeCfg.usesDifficulty) {
-      el.homeDiffDesc.textContent = `${modeCfg.desc}`;
     } else {
       el.homeDiffDesc.textContent = modeCfg.desc;
     }
@@ -961,10 +1091,12 @@
 
   function renderAdventureMap() {
     const data = loadStats();
-    const unlocked = data.adventure?.unlockedLevel || 1;
+    const unlocked = state.testUnlockAll ? 30 : (data.adventure?.unlockedLevel || 1);
     const starsMap = data.adventure?.stars || {};
     const totalStars = Object.values(starsMap).reduce((s, v) => s + v, 0);
-    el.advTotalStars.textContent = `${totalStars} / 90 ★`;
+    el.advTotalStars.textContent = state.testUnlockAll
+      ? `${totalStars} / 90 ★ (TEST)`
+      : `${totalStars} / 90 ★`;
 
     el.advGrid.innerHTML = ADVENTURE_LEVELS.map((lvl) => {
       const isLocked = lvl.level > unlocked;
@@ -973,7 +1105,7 @@
       return `
         <button class="adv-node ${isLocked ? "locked" : ""} ${lvl.isBoss ? "boss" : ""}" type="button" data-adv-level="${lvl.level}" ${isLocked ? "disabled" : ""}>
           <span class="adv-node-num">${lvl.isBoss ? "👑 " : ""}${lvl.level}</span>
-          <span class="adv-node-meta">${DIFFICULTIES[lvl.diff].label} · ${lvl.questions}Q</span>
+          <span class="adv-node-meta">${lvl.isBoss ? "Boss · 8HP" : `${lvl.questions}Q`} · ${lvl.timeSec}s</span>
           <span class="adv-node-stars">${isLocked ? "🔒" : starStr}</span>
         </button>
       `;
@@ -981,6 +1113,13 @@
   }
 
   function getActiveDifficultyKey() {
+    if (state.isPlacement) {
+      const qIdx = state.attemptCount;
+      if (qIdx < 3) return "easy";
+      if (qIdx < 6) return "medium";
+      if (qIdx < 8) return "hard";
+      return "expert";
+    }
     if (state.mode === "adventure") {
       return ADVENTURE_LEVELS[state.adventureLevel - 1]?.diff || "easy";
     }
@@ -998,7 +1137,7 @@
   }
 
   function genArithmetic(cfg) {
-    const ops = ["+", "−", "×", "÷"];
+    const ops = cfg.ops || ["+", "−", "×", "÷"];
     const op = pick(ops);
     let a, b, answer;
 
@@ -1008,7 +1147,7 @@
       answer = a + b;
     } else if (op === "−") {
       a = randInt(cfg.sub[0], cfg.sub[1]);
-      b = cfg.allowNegative ? randInt(cfg.sub[0], cfg.sub[1]) : randInt(1, a);
+      b = cfg.allowNegative ? randInt(cfg.sub[0], cfg.sub[1]) : randInt(cfg.sub[0], a);
       answer = a - b;
     } else if (op === "×") {
       const minB = cfg.mul.length === 4 ? cfg.mul[2] : cfg.mul[0];
@@ -1032,8 +1171,8 @@
     };
   }
 
-  function genPowers(diffKey) {
-    const useCube = randInt(0, 1) === 1;
+  function genPowers(diffKey, powersMode = "both") {
+    const useCube = powersMode === "cubes" ? true : powersMode === "squares" ? false : randInt(0, 1) === 1;
     if (!useCube) {
       const ranges = { easy: [2, 12], medium: [6, 20], hard: [11, 30], expert: [15, 50] };
       const [lo, hi] = ranges[diffKey];
@@ -1056,8 +1195,8 @@
     };
   }
 
-  function genRoots(diffKey) {
-    const useCube = randInt(0, 2) === 0;
+  function genRoots(diffKey, rootsMode = "both") {
+    const useCube = rootsMode === "cubes" ? true : rootsMode === "squares" ? false : randInt(0, 2) === 0;
     if (!useCube) {
       const ranges = { easy: [2, 12], medium: [5, 20], hard: [10, 30], expert: [15, 50] };
       const [lo, hi] = ranges[diffKey];
@@ -1276,21 +1415,22 @@
     el.bubbleReviewBadge.classList.remove("visible");
 
     const diffKey = getActiveDifficultyKey();
-    const cfg = DIFFICULTIES[diffKey];
-    const activeTopics = state.mode === "adventure"
-      ? (ADVENTURE_LEVELS[state.adventureLevel - 1]?.topics || ["arithmetic"])
+    const advLvl = state.mode === "adventure" ? ADVENTURE_LEVELS[state.adventureLevel - 1] : null;
+    const cfg = advLvl || DIFFICULTIES[diffKey];
+    const activeTopics = advLvl
+      ? advLvl.topics
       : (state.topics.length > 0 ? state.topics : ["arithmetic"]);
     let q;
     let chosenTopic;
 
     do {
       chosenTopic = pick(activeTopics);
-      if (chosenTopic === "powers") q = genPowers(diffKey);
-      else if (chosenTopic === "roots") q = genRoots(diffKey);
+      if (chosenTopic === "powers") q = genPowers(diffKey, advLvl?.powersMode || "both");
+      else if (chosenTopic === "roots") q = genRoots(diffKey, advLvl?.rootsMode || "both");
       else if (chosenTopic === "percent") q = genPercent(diffKey);
       else if (chosenTopic === "fractions") q = genFractions(diffKey);
       else if (chosenTopic === "bodmas") q = genBodmas(diffKey, cfg);
-      else if (chosenTopic === "missing") q = genMissing(cfg);
+      else if (chosenTopic === "missing") q = genMissing(DIFFICULTIES[diffKey]);
       else q = genArithmetic(cfg);
     } while (q.text === state.lastQuestionKey);
 
@@ -1312,10 +1452,13 @@
   }
 
   function getQuestionTimeAllowed() {
-    if (state.mode === "practice" && !state.practiceTimer) {
+    if (!state.isPlacement && state.mode === "practice" && !state.practiceTimer) {
       return null;
     }
-    return state.settings.relaxedTimer ? QUESTION_SECONDS * 1.5 : QUESTION_SECONDS;
+    const base = state.mode === "adventure"
+      ? (ADVENTURE_LEVELS[state.adventureLevel - 1]?.timeSec || QUESTION_SECONDS)
+      : QUESTION_SECONDS;
+    return state.settings.relaxedTimer ? base * 1.5 : base;
   }
 
   // ---------- Game Lifecycle ----------
@@ -1345,17 +1488,19 @@
   function updateHUD() {
     const activeDiff = getActiveDifficultyKey();
     const diffLabel = DIFFICULTIES[activeDiff].label;
-    el.hudDiff.textContent = state.mode === "daily"
-      ? "Daily"
-      : state.mode === "duel"
-        ? `P${state.duelTurn} · ${diffLabel}`
-        : diffLabel;
+    el.hudDiff.textContent = state.isPlacement
+      ? `Placement · ${diffLabel}`
+      : state.mode === "daily"
+        ? "Daily"
+        : state.mode === "duel"
+          ? `P${state.duelTurn} · ${diffLabel}`
+          : diffLabel;
 
-    const untimedPractice = state.mode === "practice" && !state.practiceTimer;
-    el.hudScore.textContent = untimedPractice ? "—" : state.rawPoints;
+    const untimedPractice = !state.isPlacement && state.mode === "practice" && !state.practiceTimer;
+    el.hudScore.textContent = state.isPlacement || untimedPractice ? "—" : state.rawPoints;
     el.hudStreak.textContent = state.streak;
 
-    const hasLives = state.mode === "survival" || state.mode === "bubble" || state.isBossRound;
+    const hasLives = !state.isPlacement && (state.mode === "survival" || state.mode === "bubble" || state.isBossRound);
     if (hasLives) {
       el.bubbleLives.style.display = "";
       el.bubbleLives.innerHTML = renderLivesHTML();
@@ -1402,7 +1547,8 @@
       el.powerupBar.style.display = "none";
     }
 
-    el.btnFinishPractice.style.display = state.mode === "practice" ? "" : "none";
+    el.btnSkipPlacement.style.display = state.isPlacement ? "" : "none";
+    el.btnFinishPractice.style.display = !state.isPlacement && state.mode === "practice" ? "" : "none";
 
     if (untimedPractice) {
       el.timerBarBg.style.display = "none";
@@ -1412,7 +1558,9 @@
       el.timerText.style.display = "";
     }
 
-    if (state.mode === "speed" || state.mode === "bubble") {
+    if (state.isPlacement) {
+      el.hudQProgress.textContent = `Q ${Math.min(state.attemptCount + 1, PLACEMENT_TOTAL)}/${PLACEMENT_TOTAL}`;
+    } else if (state.mode === "speed" || state.mode === "bubble") {
       el.hudQProgress.textContent = `${state.sprintTimeLeft}s left`;
     } else if (state.mode === "accuracy") {
       el.hudQProgress.textContent = `Q ${Math.min(state.attemptCount + 1, ACCURACY_TOTAL)}/${ACCURACY_TOTAL}`;
@@ -1648,7 +1796,9 @@
 
     const fieldW = el.bubbleField.clientWidth || 320;
     const fieldH = el.bubbleField.clientHeight || 360;
-    const size = Math.max(64, state.settings.largeText ? 82 : 72);
+    state.fieldW = fieldW;
+    state.fieldH = fieldH;
+    const size = Math.max(68, state.settings.largeText ? 82 : 72);
     const laneW = Math.max(size + 8, (fieldW - 16) / options.length);
     const travelDist = Math.max(80, fieldH - size - 12);
     const timedVy = state.questionTimeAllowed !== null ? travelDist / state.questionTimeAllowed : null;
@@ -1693,9 +1843,18 @@
         active: true
       };
 
-      btn.addEventListener("click", () => {
+      btn.addEventListener("pointerdown", (e) => {
+        if (e.button !== undefined && e.button !== 0) return;
+        e.preventDefault();
         btn.blur();
         handleBubbleTap(bubbleObj);
+      });
+
+      btn.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          handleBubbleTap(bubbleObj);
+        }
       });
 
       btn.style.transform = `translate3d(${bubbleObj.x.toFixed(1)}px, ${bubbleObj.y.toFixed(1)}px, 0)`;
@@ -1713,8 +1872,8 @@
     const dt = state.bubbleLastTime ? Math.min((now - state.bubbleLastTime) / 1000, 0.05) : 0.016;
     state.bubbleLastTime = now;
 
-    const fieldW = el.bubbleField.clientWidth || 320;
-    const fieldH = el.bubbleField.clientHeight || 360;
+    const fieldW = state.fieldW || 320;
+    const fieldH = state.fieldH || 360;
     const isLooping = state.questionTimeAllowed === null;
 
     const isFrozen = Date.now() < state.freezeUntil;
@@ -1798,6 +1957,14 @@
     state.nextTimerId = setTimeout(() => {
       state.nextTimerId = null;
       if (state.currentScreen !== "game" || state.paused) return;
+      if (state.isPlacement) {
+        if (state.attemptCount >= PLACEMENT_TOTAL) {
+          finishPlacementTest(false);
+          return;
+        }
+        setupCurrentQuestionRound();
+        return;
+      }
       if (state.mode === "duel" && state.attemptCount >= DUEL_TOTAL) {
         if (state.duelTurn === 1) {
           finishDuelPlayer1();
@@ -1971,7 +2138,70 @@
     startTimers();
   }
 
+  function startPlacementTest() {
+    clearTimer();
+    state.isPlacement = true;
+    state.rawPoints = 0;
+    state.score = 0;
+    state.streak = 0;
+    state.bestStreak = 0;
+    state.correctCount = 0;
+    state.wrongCount = 0;
+    state.timeoutCount = 0;
+    state.attemptCount = 0;
+    state.totalResponseMs = 0;
+    state.paused = false;
+    state.reviewQueue = [];
+    state.weakSessionQueue = [];
+    state.sessionTopicStats = {};
+    state.sessionMistakes = [];
+    state.sessionScoreLog = [];
+    state.ghostTargetRun = null;
+    state.lastQuestionKey = null;
+    state.awaitingNext = false;
+    state.rng = Math.random;
+
+    el.pauseOverlay.classList.remove("visible");
+    el.duelHandoffOverlay.classList.remove("visible");
+    el.bubbleFeedback.textContent = "";
+    el.bubbleFeedback.className = "bubble-feedback";
+    el.bubbleExplain.textContent = "";
+    el.bubbleExplain.classList.remove("visible");
+    el.bubbleReviewBadge.classList.remove("visible");
+    el.btnNextQuestion.style.display = "none";
+
+    showScreen("game");
+    setupCurrentQuestionRound();
+    startTimers();
+  }
+
+  function finishPlacementTest(skipped) {
+    clearTimer();
+    state.isPlacement = false;
+    state.paused = false;
+    el.pauseOverlay.classList.remove("visible");
+
+    if (skipped) {
+      showScreen("home");
+      return;
+    }
+
+    const c = state.correctCount;
+    const suggested = c >= 9 ? "expert" : c >= 7 ? "hard" : c >= 4 ? "medium" : "easy";
+    state.difficulty = suggested;
+    el.difficultyPills.querySelectorAll(".diff-pill").forEach((node) => {
+      node.classList.toggle("active", node.dataset.diff === suggested);
+    });
+    updateHomeSelectionUI();
+    showScreen("home");
+
+    el.placementResultTitle.textContent = `Suggested Level: ${DIFFICULTIES[suggested].label}`;
+    el.placementResultDesc.textContent = `You answered ${c} / ${PLACEMENT_TOTAL} correctly. Starting difficulty is set to ${DIFFICULTIES[suggested].label}.`;
+    el.placementModal.classList.add("visible");
+  }
+
   function startGame() {
+    state.isPlacement = false;
     if (state.mode === "weak") {
       const savedWeak = loadStats().weakFacts;
       if (savedWeak.length === 0) {
@@ -2048,6 +2278,7 @@
 
   function quitGame() {
     clearTimer();
+    state.isPlacement = false;
     state.paused = false;
     el.pauseOverlay.classList.remove("visible");
     el.duelHandoffOverlay.classList.remove("visible");
@@ -2070,8 +2301,12 @@
     const avgResponse = finished > 0 ? `${(avgMs / 1000).toFixed(2)}s` : "—";
 
     let starsEarned = 0;
+    let showAdvComplete = false;
     if (state.mode === "adventure") {
-      starsEarned = accuracyPct >= 95 ? 3 : accuracyPct >= 80 ? 2 : accuracyPct >= 60 ? 1 : 0;
+      const lostAllLives = state.isBossRound && state.lives <= 0;
+      starsEarned = lostAllLives
+        ? 0
+        : accuracyPct >= 95 ? 3 : accuracyPct >= 80 ? 2 : accuracyPct >= 60 ? 1 : 0;
       const data = loadStats();
       const prevStars = data.adventure.stars[state.adventureLevel] || 0;
       data.adventure.stars[state.adventureLevel] = Math.max(prevStars, starsEarned);
@@ -2082,6 +2317,9 @@
         const puKeys = ["freeze", "fifty", "second"];
         const rewardKey = puKeys[randInt(0, puKeys.length - 1)];
         data.powerups[rewardKey] = (data.powerups[rewardKey] || 0) + 1;
+        if (state.adventureLevel === 30) {
+          showAdvComplete = true;
+        }
       }
       writeProgress(data);
     }
@@ -2091,6 +2329,17 @@
     el.resModeTag.textContent = state.mode === "adventure"
       ? `Level ${state.adventureLevel} · ${"★".repeat(starsEarned)}${"☆".repeat(3 - starsEarned)}`
       : MODES[state.mode].resultTag;
+
+    const isAdv = state.mode === "adventure";
+    el.btnNextLevel.style.display = isAdv && starsEarned >= 1 && state.adventureLevel < 30 ? "" : "none";
+    el.btnAdvMap.style.display = isAdv ? "" : "none";
+    el.btnPlayAgain.textContent = isAdv ? "Retry Level" : "Play Again";
+
+    if (showAdvComplete) {
+      const totalStars = Object.values(loadStats().adventure?.stars || {}).reduce((s, v) => s + v, 0);
+      el.advCompleteDesc.textContent = `You conquered all 30 levels with ${totalStars} / 90 ★! Replay any level anytime to aim for 3 stars.`;
+      el.advCompleteModal.classList.add("visible");
+    }
     if (state.mode === "duel" && state.duelP1Result) {
       const p1 = state.duelP1Result.score;
       const p2 = finalScore ?? 0;
@@ -2161,37 +2410,38 @@
       const isQuick = state.questionTimeAllowed === null || responseMs <= state.questionTimeAllowed * 1000 * 0.7;
 
       // Update persistent Weak Facts store
-      const progressData = loadStats();
-      const wfIdx = progressData.weakFacts.findIndex((f) => f.text === text);
-      if (!isQuick) {
-        if (wfIdx >= 0) {
-          progressData.weakFacts[wfIdx].streak = 0;
-        } else {
-          progressData.weakFacts.push({ text, answer: expected, explain, topic, diffKey, streak: 0 });
-        }
-        writeProgress(progressData);
-
-        if (state.mode === "weak") {
-          const sItem = state.weakSessionQueue.find((f) => f.text === text);
-          if (sItem) sItem.streak = 0;
-        }
-      } else if (state.mode === "weak") {
-        const sIdx = state.weakSessionQueue.findIndex((f) => f.text === text);
-        if (sIdx >= 0) {
-          state.weakSessionQueue[sIdx].streak = (state.weakSessionQueue[sIdx].streak || 0) + 1;
-          if (state.weakSessionQueue[sIdx].streak >= 2) {
-            state.weakSessionQueue.splice(sIdx, 1);
-            if (wfIdx >= 0) {
-              progressData.weakFacts.splice(wfIdx, 1);
-              writeProgress(progressData);
-            }
+      if (!state.isPlacement) {
+        const progressData = loadStats();
+        const wfIdx = progressData.weakFacts.findIndex((f) => f.text === text);
+        if (!isQuick) {
+          if (wfIdx >= 0) {
+            progressData.weakFacts[wfIdx].streak = 0;
           } else {
-            // Rotate to back of queue so user gets another fact before 2nd check
-            const [moved] = state.weakSessionQueue.splice(sIdx, 1);
-            state.weakSessionQueue.push(moved);
-            if (wfIdx >= 0) {
-              progressData.weakFacts[wfIdx].streak = moved.streak;
-              writeProgress(progressData);
+            progressData.weakFacts.push({ text, answer: expected, explain, topic, diffKey, streak: 0 });
+          }
+          writeProgress(progressData);
+
+          if (state.mode === "weak") {
+            const sItem = state.weakSessionQueue.find((f) => f.text === text);
+            if (sItem) sItem.streak = 0;
+          }
+        } else if (state.mode === "weak") {
+          const sIdx = state.weakSessionQueue.findIndex((f) => f.text === text);
+          if (sIdx >= 0) {
+            state.weakSessionQueue[sIdx].streak = (state.weakSessionQueue[sIdx].streak || 0) + 1;
+            if (state.weakSessionQueue[sIdx].streak >= 2) {
+              state.weakSessionQueue.splice(sIdx, 1);
+              if (wfIdx >= 0) {
+                progressData.weakFacts.splice(wfIdx, 1);
+                writeProgress(progressData);
+              }
+            } else {
+              const [moved] = state.weakSessionQueue.splice(sIdx, 1);
+              state.weakSessionQueue.push(moved);
+              if (wfIdx >= 0) {
+                progressData.weakFacts[wfIdx].streak = moved.streak;
+                writeProgress(progressData);
+              }
             }
           }
         }
@@ -2260,20 +2510,22 @@
     }
 
     // Store wrong/timed-out question as a weak fact (streak reset to 0)
-    const wfData = loadStats();
-    const existingWf = wfData.weakFacts.find((f) => f.text === text);
-    if (existingWf) {
-      existingWf.streak = 0;
-    } else {
-      wfData.weakFacts.push({ text, answer: expected, explain, topic, diffKey, streak: 0 });
-    }
-    writeProgress(wfData);
-    if (state.mode === "weak") {
-      const sIdx = state.weakSessionQueue.findIndex((f) => f.text === text);
-      if (sIdx >= 0) {
-        state.weakSessionQueue[sIdx].streak = 0;
-        const [moved] = state.weakSessionQueue.splice(sIdx, 1);
-        state.weakSessionQueue.push(moved);
+    if (!state.isPlacement) {
+      const wfData = loadStats();
+      const existingWf = wfData.weakFacts.find((f) => f.text === text);
+      if (existingWf) {
+        existingWf.streak = 0;
+      } else {
+        wfData.weakFacts.push({ text, answer: expected, explain, topic, diffKey, streak: 0 });
+      }
+      writeProgress(wfData);
+      if (state.mode === "weak") {
+        const sIdx = state.weakSessionQueue.findIndex((f) => f.text === text);
+        if (sIdx >= 0) {
+          state.weakSessionQueue[sIdx].streak = 0;
+          const [moved] = state.weakSessionQueue.splice(sIdx, 1);
+          state.weakSessionQueue.push(moved);
+        }
       }
     }
 
@@ -2325,6 +2577,19 @@
   }
 
   // ---------- Event Listeners ----------
+  el.btnPickMode.addEventListener("click", () => el.modeModal.classList.add("visible"));
+  el.btnCloseMode.addEventListener("click", () => el.modeModal.classList.remove("visible"));
+  el.modeModal.addEventListener("click", (e) => {
+    if (e.target === el.modeModal) el.modeModal.classList.remove("visible");
+  });
+
+  el.btnPickTopics.addEventListener("click", () => el.topicModal.classList.add("visible"));
+  el.btnCloseTopic.addEventListener("click", () => el.topicModal.classList.remove("visible"));
+  el.btnDoneTopic.addEventListener("click", () => el.topicModal.classList.remove("visible"));
+  el.topicModal.addEventListener("click", (e) => {
+    if (e.target === el.topicModal) el.topicModal.classList.remove("visible");
+  });
+
   el.modePills.addEventListener("click", (e) => {
     const pill = e.target.closest("[data-mode]");
     if (!pill) return;
@@ -2335,6 +2600,8 @@
       node.classList.toggle("active", node.dataset.mode === mode);
     });
     updateHomeSelectionUI();
+    el.modeModal.classList.remove("visible");
+    playSound("tap");
   });
 
   el.difficultyPills.addEventListener("click", (e) => {
@@ -2371,6 +2638,7 @@
       const t = node.dataset.topic;
       node.classList.toggle("active", t === "all" ? allSelected : state.topics.includes(t));
     });
+    updateHomeSelectionUI();
   });
 
   el.btnPracticeTimer.addEventListener("click", () => {
@@ -2425,6 +2693,65 @@
   el.puFifty.addEventListener("click", () => usePowerup("fifty"));
   el.puSecond.addEventListener("click", () => usePowerup("second"));
 
+  el.btnPlacement.addEventListener("click", startPlacementTest);
+  el.btnSkipPlacement.addEventListener("click", () => finishPlacementTest(true));
+  el.btnClosePlacement.addEventListener("click", () => el.placementModal.classList.remove("visible"));
+  el.btnApplyPlacement.addEventListener("click", () => el.placementModal.classList.remove("visible"));
+  el.placementModal.addEventListener("click", (e) => {
+    if (e.target === el.placementModal) el.placementModal.classList.remove("visible");
+  });
+
+  el.btnExportBackup.addEventListener("click", () => {
+    const payload = {
+      version: 2,
+      exportedAt: new Date().toISOString(),
+      progress: loadStats(),
+      settings: state.settings
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `mathsprint-backup-${getTodayKey()}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    el.backupStatus.textContent = "✓ Backup exported!";
+    playSound("tap");
+  });
+
+  el.btnImportBackup.addEventListener("click", () => {
+    el.inputImportBackup.value = "";
+    el.inputImportBackup.click();
+  });
+
+  el.inputImportBackup.addEventListener("change", (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result || ""));
+        if (!parsed || typeof parsed !== "object") throw new Error("Invalid");
+        const cleanProgress = sanitizeProgress(parsed.progress || parsed);
+        writeProgress(cleanProgress);
+        if (parsed.settings && typeof parsed.settings === "object") {
+          state.settings = { ...state.settings, ...parsed.settings };
+          applySettings();
+          saveSettings();
+        }
+        renderHomeStats();
+        el.backupStatus.textContent = "✓ Backup restored!";
+        playSound("correct");
+      } catch {
+        el.backupStatus.textContent = "✗ Invalid backup file";
+        playSound("wrong");
+      }
+    };
+    reader.readAsText(file);
+  });
+
   el.btnStart.addEventListener("click", () => {
     if (state.mode === "adventure") {
       showScreen("adventure");
@@ -2433,6 +2760,29 @@
     }
   });
   el.btnAdvHome.addEventListener("click", () => showScreen("home"));
+  el.advTotalStars.addEventListener("click", () => {
+    state.advHeaderTaps += 1;
+    if (state.advHeaderTaps >= 5) {
+      state.advHeaderTaps = 0;
+      state.testUnlockAll = !state.testUnlockAll;
+      renderAdventureMap();
+    }
+  });
+  el.btnNextLevel.addEventListener("click", () => {
+    if (state.adventureLevel < 30) {
+      state.adventureLevel += 1;
+      startGame();
+    }
+  });
+  el.btnAdvMap.addEventListener("click", () => showScreen("adventure"));
+  el.btnCloseAdvComplete.addEventListener("click", () => el.advCompleteModal.classList.remove("visible"));
+  el.btnAdvCompleteMap.addEventListener("click", () => {
+    el.advCompleteModal.classList.remove("visible");
+    showScreen("adventure");
+  });
+  el.advCompleteModal.addEventListener("click", (e) => {
+    if (e.target === el.advCompleteModal) el.advCompleteModal.classList.remove("visible");
+  });
   el.advGrid.addEventListener("click", (e) => {
     const node = e.target.closest("[data-adv-level]");
     if (!node || node.disabled) return;
@@ -2536,6 +2886,14 @@
   });
 
   document.addEventListener("keydown", (e) => {
+    if (el.modeModal.classList.contains("visible")) {
+      if (e.key === "Escape") el.modeModal.classList.remove("visible");
+      return;
+    }
+    if (el.topicModal.classList.contains("visible")) {
+      if (e.key === "Escape") el.topicModal.classList.remove("visible");
+      return;
+    }
     if (el.shopModal.classList.contains("visible")) {
       if (e.key === "Escape") el.shopModal.classList.remove("visible");
       return;
@@ -2708,6 +3066,17 @@
   el.onboardingModal.addEventListener("click", (e) => {
     if (e.target === el.onboardingModal) closeOnboarding();
   });
+
+  window.addEventListener("resize", () => {
+    if (el.bubbleField) {
+      state.fieldW = el.bubbleField.clientWidth || 320;
+      state.fieldH = el.bubbleField.clientHeight || 360;
+    }
+  });
+
+  if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  }
 
   // Initialize Home
   loadSettings();
